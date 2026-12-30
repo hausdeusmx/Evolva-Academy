@@ -20,6 +20,8 @@ addEventListener('message',e=>{
  if(e.data?.type==='av-ready')return w.postMessage({type:'ea-request',mode:'campus',id},origin)
  if(e.data?.type!=='av-campus-session'||e.data.id!==id||!/^[a-f0-9]{64}$/i.test(e.data.session))return
  clearInterval(timer);w=null
+ sessionStorage.removeItem('av-link')
+ if(e.data.sync===true)sessionStorage.setItem('av-link',id)
  sessionStorage.removeItem('evolva-course:'+api)
  sessionStorage.setItem('evolva-pages:'+api+':session',e.data.session)
  location.replace('/campus/')

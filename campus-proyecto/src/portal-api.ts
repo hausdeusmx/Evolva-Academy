@@ -113,7 +113,10 @@ export async function portalTransport(action:string,body?:any,params=''){try{ret
 async function base64File(file:File){const bytes=new Uint8Array(await file.arrayBuffer());let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s);}
 export async function downloadFile(action:string,options:any){let bytes:Uint8Array,mime='application/pdf',name='documento.pdf';if(action==='proof'){const d=await request('proof',options);bytes=Uint8Array.from(atob(d.base64),c=>c.charCodeAt(0));mime=d.mime;name='comprobante.'+(mime==='application/pdf'?'pdf':mime==='image/png'?'png':'jpg');}else if(options.kind==='boleta'){const d=await request('issue_report'),{createAcademicReportPDF}=await import('./report-pdf');const extra=(options.student?.matricula||options.student?.accountFolio||options.student?.folio)===d.snapshot.student.folio?{status:options.student.status,registered:options.student.registered}:{};bytes=await createAcademicReportPDF({...d.snapshot,student:{...d.snapshot.student,...extra}},d.meta);name='reporte-academico-'+d.snapshot.student.folio+'.pdf';}else{const d=await request('certificate');if(d.base64)bytes=Uint8Array.from(atob(d.base64),c=>c.charCodeAt(0));else{const{createCompletionCertificatePDF}=await import('./certificate-pdf');bytes=await createCompletionCertificatePDF(d.data);}name='constancia-finalizacion-'+(d.data?.student?.matricula||d.data?.student?.folio||options.student?.matricula||options.student?.accountFolio||options.student?.folio||'alumno')+'.pdf';}const url=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
 if(name.startsWith('constancia-finalizacion-')){
-  window.dispatchEvent(new CustomEvent('ea-certificate',{detail:new File([new Uint8Array(bytes)],name,{type:'application/pdf'})}));
+  const pdf=new File([new Uint8Array(bytes)],name,{type:'application/pdf'});
+  if(session===linkedSession && session && avPeer && !avPeer.closed && Date.now()<until){
+    avPeer.postMessage({type:'ea-save',id:linkId,file:pdf},avOrigin);
+  }else window.dispatchEvent(new CustomEvent('ea-certificate',{detail:pdf}));
 }
 setTimeout(()=>URL.revokeObjectURL(url),600000);return {url,name};}
 
@@ -131,3 +134,21 @@ export async function campusMaterials(blocked=false,fresh=false){
  if(epoch!==authEpoch||enrollment!==activeEnrollment())throw Object.assign(Error('La cuenta o el curso cambió. Vuelve a consultar.'),{status:409});
  return data;
 }
+
+const avOrigin='https://grupoavasa.mx',linkedSession=session,linkId=sessionStorage.getItem('av-link');
+let avPeer:Window|null=null,until=0;
+sessionStorage.removeItem('av-link');
+if(linkId && linkedSession && typeof window!=='undefined')window.addEventListener('message',event=>{
+ if(event.origin!==avOrigin || !event.source || event.data?.id!==linkId || session!==linkedSession)return;
+ if(event.data.type==='av-sync-ready'&&!avPeer){
+   avPeer=event.source as Window;
+   until=Math.min(Date.now()+600000,Number(event.data.until));
+   avPeer.postMessage({type:'ea-ack',id:linkId},avOrigin);
+ }else if(event.source===avPeer && event.data.type==='av-result'){
+   const notice=document.createElement('div');
+   notice.setAttribute('role','status');
+   notice.style.cssText='position:fixed;bottom:18px;right:18px;padding:16px;max-width:85vw;background:#083747;color:white;border-radius:12px;z-index:99999';
+   notice.textContent=event.data.ok?'Constancia guardada en AVASA Digital.':'No se guardó en AVASA. Sube el PDF desde tu expediente.';
+   document.body.append(notice);setTimeout(()=>notice.remove(),8000);
+ }
+});
