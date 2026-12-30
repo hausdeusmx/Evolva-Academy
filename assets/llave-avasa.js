@@ -16,7 +16,7 @@ $('avStart').onclick=()=>{
  win?.close()
  clearInterval(timer)
  id=crypto.randomUUID()
- win=window.open(origin+'/digital/evolva/','_blank','popup,width=550,height=760')
+ win=window.open(origin+'/digital/?servicio=evolva','_blank','popup,width=1040,height=810')
  if(!win)return say('Permite las ventanas emergentes de Evolva y vuelve a intentarlo.')
  say('Continúa en la ventana de AVASA.')
  timer=setInterval(()=>{if(win?.closed){clearInterval(timer);say('Ventana cerrada. Puedes volver a intentarlo.')}},1500)

@@ -6,11 +6,11 @@ if(top!==self||location.origin!=='https://evolvacademy.mx')return
 if(sessionStorage.getItem('evolva-pages:'+api+':session'))return msg('Ya hay una sesión del campus. Cierra la sesión anterior antes de cambiar de cuenta.')
 fetch(api,{method:'POST',credentials:'omit',body:JSON.stringify({action:'avasa_status'}),signal:AbortSignal.timeout(15000)}).then(r=>r.json()).then(x=>{
  if(!x.llave)throw Error()
- btn.disabled=false;msg('Confirma tus datos en la ventana de AVASA.')
+ btn.disabled=false;msg('Se abrirá el acceso oficial de AVASA.')
 }).catch(()=>msg('El pase directo aún no está disponible. Puedes usar el acceso habitual.'))
 btn.onclick=()=>{
  id=crypto.randomUUID()
- w=window.open(origin+'/digital/evolva/','_blank','popup,width=550,height=760')
+ w=window.open(origin+'/digital/?servicio=evolva','_blank','popup,width=1040,height=810')
  if(!w)return msg('Permite la ventana de AVASA y vuelve a intentarlo.')
  btn.disabled=true;msg('Continúa en la ventana de AVASA.')
  timer=setInterval(()=>{if(w?.closed){clearInterval(timer);btn.disabled=false;msg('Puedes iniciar de nuevo.')}},1500)
